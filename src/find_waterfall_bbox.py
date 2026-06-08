@@ -24,6 +24,8 @@ def main() -> None:
                     help="lower -> wider mask; 0.90 narrow column, 0.75 most of the waterfall")
     ap.add_argument("--closing", type=int, default=5,
                     help="morphological closing iterations to glue nearby high-std blobs")
+    ap.add_argument("--src-name", type=str, default="frames_192x320.npy",
+                    help="input cache file (e.g. frames_192x320_stab.npy after stabilization)")
     ap.add_argument("--out-name", type=str, default="frames_waterfall.npy")
     ap.add_argument("--overlay-name", type=str, default="bbox_overlay.png")
     ap.add_argument("--mode", choices=["largest_cc", "union"], default="largest_cc",
@@ -32,7 +34,7 @@ def main() -> None:
                     help="override auto-detection with explicit (y0 y1 x0 x1).")
     args = ap.parse_args()
 
-    frames = np.load(CACHE / "frames_192x320.npy")  # (T, H, W, 3) uint8
+    frames = np.load(CACHE / args.src_name)  # (T, H, W, 3) uint8
     T, H, W, _ = frames.shape
     train = frames[: int(0.6 * T)].astype(np.float32)
     pixel_std = train.std(axis=0).mean(-1)  # (H, W)

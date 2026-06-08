@@ -209,10 +209,14 @@ pip install -r requirements.txt
 
 # preprocess the clip (creates cache/frames_*.npy)
 cd src
-python extract_frames.py
-python find_waterfall_bbox.py --manual 25 245 42 132
-python stabilize_frames.py
-python make_grayscale.py
+python extract_frames.py                          # decode MOV   -> frames_192x320.npy
+python stabilize_frames.py                        # camera-shake -> frames_192x320_stab.npy
+python find_waterfall_bbox.py --manual 25 245 42 132 \
+    --src-name frames_192x320_stab.npy \
+    --out-name frames_waterfall_stab.npy          # crop 216x88  -> frames_waterfall_stab.npy
+python make_grayscale.py \
+    --src-name frames_waterfall_stab.npy \
+    --out-name frames_waterfall_stab_gray.npy     # to grayscale -> frames_waterfall_stab_gray.npy
 
 # train the Swin-UNet (~1 hour on a single A10G)
 python train_rollout.py \

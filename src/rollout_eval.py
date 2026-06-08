@@ -260,11 +260,17 @@ def main() -> None:
     fig.savefig(args.out / "rollout_error_log.png", dpi=140)
     plt.close(fig)
 
+    # Print a per-step summary at steps that exist for the given R_eval.
+    step_indices = [s for s in (1, 5, 10, 20, 30, 60) if s <= args.R_eval]
+    if step_indices[-1] != args.R_eval:
+        step_indices.append(args.R_eval)
+    header = "{:<14}".format("method") + "".join(f"step{s:<5}" for s in step_indices)
     print("\n=== mean L1 error at rollout step ===")
-    print(f"{'method':<14} step1   step5    step10   step20   step{args.R_eval}")
+    print(header)
     for m in methods:
         e = err_l1[m]
-        print(f"{m:<14} {e[0]:.2f}   {e[4]:.2f}    {e[9]:.2f}    {e[19]:.2f}    {e[-1]:.2f}")
+        row = "{:<14}".format(m) + "".join(f"{e[s-1]:<9.2f}" for s in step_indices)
+        print(row)
 
     print(f"\nwrote {args.out}/rollout_eval.json")
     print(f"wrote {args.out}/rollout_error.png  rollout_error_log.png")
