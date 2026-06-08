@@ -11,9 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-DEFAULT_VIDEO = Path(
-    "/mnt/data3/pandeysu/ML_traning/compoformer/transfer_from_tacc/wrf_ml_transfer_arcade_clean/transfer_data/yosemite_bridal.MOV"
-)
+DEFAULT_VIDEO = Path(__file__).parent.parent / "data" / "yosemite_bridal.MOV"
 
 
 def decode_video(path: Path, out_h: int, out_w: int) -> np.ndarray:

@@ -3,16 +3,18 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 
-# data and trained artefacts
+# generated artefacts
 cache/
 runs/
 *.npy
 *.pt
-*.MOV
+*.log
+
+# media not specifically committed
 *.mp4
 *.gif
-*.png
-*.log
+*.MOV
+!data/yosemite_bridal.MOV   # the source clip ships with the repo
 
 # editor crud
 .vscode/
