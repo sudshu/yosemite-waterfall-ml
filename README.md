@@ -12,7 +12,7 @@ Companion to the blog post:
 ## TL;DR
 
 We frame next-frame prediction as a tiny benchmark of "ML versus physics on
-chaotic fluid imagery." The neural network beats the physics model at the
+chaotic fluid imagery." The neural network overtakes the physics model at the
 1-second forecast lead — but only when trained on at least ~300 frames
 (~10 seconds) of video. With less data, the physics model wins. The post
 walks through the data-scaling crossover; this repo has the code.
