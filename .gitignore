@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+
+# data and trained artefacts
+cache/
+runs/
+*.npy
+*.pt
+*.MOV
+*.mp4
+*.gif
+*.png
+*.log
+
+# editor crud
+.vscode/
+.idea/
