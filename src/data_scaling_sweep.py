@@ -22,6 +22,7 @@ import torch
 
 from baselines import rollout_physics_4dvar
 from data import load_frames, make_splits
+from device_utils import resolve_device
 from rollout_eval import build_model, rollout_ml
 
 
@@ -74,7 +75,7 @@ def eval_rollout(run_dir: Path, frames_path: Path, R: int, stride: int, gpu: int
     cfg = json.loads((run_dir / "config.json").read_text())
     k = int(cfg["k"])
     splits = make_splits(len(frames), k, rollout_steps=R)
-    device = torch.device(f"cuda:0") if torch.cuda.is_available() else torch.device("cpu")
+    device = resolve_device("auto")
     model = build_model(cfg, channels=int(frames.shape[-1])).to(device)
     model.load_state_dict(
         torch.load(run_dir / "best.pt", map_location=device, weights_only=True)["model"])

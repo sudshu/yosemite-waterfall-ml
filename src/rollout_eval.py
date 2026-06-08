@@ -24,6 +24,7 @@ from baselines import (predict_farneback, predict_linear, predict_persistence,
                        rollout_physics_4dvar, rollout_physics_4dvar_longwindow,
                        rollout_physics_da)
 from data import load_frames, make_splits
+from device_utils import resolve_device
 from evaluate import predict_ml
 from model import ResidualFrameUNet
 from model_swin import SwinUNet
@@ -138,7 +139,8 @@ def main() -> None:
     ap.add_argument("--methods", type=str, default=None,
                     help="comma-separated subset of {persistence,linear,farneback,physics_da,physics_4dvar,ml_rollout}; default = all")
     ap.add_argument("--out", type=Path, default=None)
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--device", default="auto",
+                    help="'auto' picks mps > cuda > cpu; or pass 'cuda', 'mps', 'cpu'.")
     args = ap.parse_args()
 
     if args.out is None:
@@ -150,7 +152,7 @@ def main() -> None:
     splits = make_splits(len(frames), k, rollout_steps=args.R_eval)
     print(f"frames {len(frames)}  test_starts={len(splits.test)}  R_eval={args.R_eval}")
 
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     rollout_model = build_model(cfg, channels=int(frames.shape[-1])).to(device)
     rollout_model.load_state_dict(
         torch.load(args.rollout_run / "best.pt", map_location=device, weights_only=True)["model"])

@@ -21,6 +21,7 @@ from skimage.metrics import structural_similarity as ssim_fn
 
 from baselines import predict_farneback, predict_linear, predict_persistence
 from data import load_frames, make_splits
+from device_utils import resolve_device
 from model import ResidualFrameUNet
 
 
@@ -61,7 +62,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--frames", type=Path, default=Path(__file__).parent / "cache" / "frames_192x320.npy")
     ap.add_argument("--run-dir", type=Path, required=True)
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--device", default="auto",
+                    help="'auto' picks mps > cuda > cpu; or pass 'cuda', 'mps', 'cpu'.")
     ap.add_argument("--delta", action="store_true",
                     help="Evaluate on the delta (frame_{t+1}-last) signal; drop persistence baseline.")
     args = ap.parse_args()
@@ -73,7 +75,7 @@ def main() -> None:
     predict_delta_model = bool(cfg.get("predict_delta", False))
     splits = make_splits(len(frames), k)
 
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     model = ResidualFrameUNet(k=k, base=base, predict_delta=predict_delta_model).to(device)
     ckpt = torch.load(args.run_dir / "best.pt", map_location=device, weights_only=True)
     model.load_state_dict(ckpt["model"])

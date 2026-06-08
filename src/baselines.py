@@ -4,6 +4,8 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from device_utils import resolve_device
+
 
 def _to_gray2d(img: np.ndarray) -> np.ndarray:
     """Return uint8 2D grayscale, regardless of input shape."""
@@ -120,7 +122,7 @@ def _warp_torch(img: torch.Tensor, flow: torch.Tensor) -> torch.Tensor:
 
 def variational_analysis(past: np.ndarray, lambda_smooth: float = 0.02,
                          lambda_time: float = 0.02, time_evolve: bool = True,
-                         n_iter: int = 250, lr: float = 0.08, device: str = "cuda"
+                         n_iter: int = 250, lr: float = 0.08, device: str = "auto"
                          ) -> tuple[np.ndarray, np.ndarray]:
     """Joint multi-pair variational fit for v_0 and (optionally) dv/dt.
 
@@ -134,7 +136,7 @@ def variational_analysis(past: np.ndarray, lambda_smooth: float = 0.02,
     past: (K, H, W, C) uint8.  Returns (v_0, dv/dt) each of shape (H, W, 2).
     """
     K, H, W, C = past.shape
-    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    dev = resolve_device(device)
     frames = torch.from_numpy(past.astype(np.float32) / 255.0).permute(0, 3, 1, 2).to(dev)
 
     # Warm start v_0 from the averaged Farneback analysis (the cheap baseline).
@@ -217,7 +219,7 @@ def _warp_float(img: np.ndarray, flow: np.ndarray) -> np.ndarray:
 def variational_analysis_trajectory(
     past: np.ndarray,
     lambda_smooth_v: float = 0.02,
-    n_iter: int = 300, lr: float = 0.05, device: str = "cuda",
+    n_iter: int = 300, lr: float = 0.05, device: str = "auto",
 ) -> np.ndarray:
     """True 4D-Var: fit v by forecasting from f_0 through the K-frame analysis window.
 
@@ -228,7 +230,7 @@ def variational_analysis_trajectory(
     Same forecast operator as rollout time -> v selected for trajectory stability.
     """
     K, H, W, C = past.shape
-    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    dev = resolve_device(device)
     frames = torch.from_numpy(past.astype(np.float32) / 255.0).permute(0, 3, 1, 2).to(dev)
     v_init = estimate_analysis_velocity(past, smooth_pairs=K - 1)
     v = torch.from_numpy(v_init).permute(2, 0, 1).unsqueeze(0).to(dev).float().clone()
@@ -275,7 +277,7 @@ def rollout_physics_4dvar_diffuse(past: np.ndarray, R: int,
 def variational_analysis_tv(
     past: np.ndarray,
     lambda_smooth: float = 0.05,
-    n_iter: int = 250, lr: float = 0.05, device: str = "cuda",
+    n_iter: int = 250, lr: float = 0.05, device: str = "auto",
 ) -> np.ndarray:
     """Same as variational_analysis but with TV (L1) smoothness on v.
 
@@ -283,7 +285,7 @@ def variational_analysis_tv(
     instead of smearing them like L2 smoothness does.
     """
     K, H, W, C = past.shape
-    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    dev = resolve_device(device)
     frames = torch.from_numpy(past.astype(np.float32) / 255.0).permute(0, 3, 1, 2).to(dev)
     v0_init = estimate_analysis_velocity(past, smooth_pairs=K - 1)
     v = torch.from_numpy(v0_init).permute(2, 0, 1).unsqueeze(0).to(dev).float().clone()
@@ -313,7 +315,7 @@ def variational_analysis_multires(
     levels: tuple[int, ...] = (4, 2, 1),
     lr: float = 0.05,
     use_tv: bool = False,
-    device: str = "cuda",
+    device: str = "auto",
 ) -> np.ndarray:
     """Coarse-to-fine 4D-Var. Optimize v at progressively higher resolutions.
 
@@ -321,7 +323,7 @@ def variational_analysis_multires(
     Velocity is scaled by the level ratio when upsampling between levels.
     """
     K, H, W, C = past.shape
-    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    dev = resolve_device(device)
     frames_full = torch.from_numpy(past.astype(np.float32) / 255.0).permute(0, 3, 1, 2).to(dev)
 
     v0_init = estimate_analysis_velocity(past, smooth_pairs=K - 1)
@@ -475,7 +477,7 @@ def variational_analysis_v2(
     past: np.ndarray,
     lambda_smooth_v: float = 0.02,
     lambda_smooth_a: float = 0.05,
-    n_iter: int = 300, lr: float = 0.05, device: str = "cuda",
+    n_iter: int = 300, lr: float = 0.05, device: str = "auto",
 ) -> tuple[np.ndarray, np.ndarray]:
     """Joint analysis for v(x,y) AND per-pixel persistence blend alpha(x,y).
 
@@ -488,7 +490,7 @@ def variational_analysis_v2(
         + lambda_smooth_a * (|grad_x alpha|^2 + |grad_y alpha|^2)
     """
     K, H, W, C = past.shape
-    dev = torch.device(device if torch.cuda.is_available() else "cpu")
+    dev = resolve_device(device)
     frames = torch.from_numpy(past.astype(np.float32) / 255.0).permute(0, 3, 1, 2).to(dev)
 
     v0_init = estimate_analysis_velocity(past, smooth_pairs=K - 1)

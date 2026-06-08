@@ -232,6 +232,31 @@ python rollout_eval.py \
   --methods ml_rollout,physics_4dvar
 ```
 
+### Hardware (NVIDIA CUDA, Apple Silicon MPS, or CPU)
+
+All scripts default to `--device auto`, which picks the best available
+backend on the current machine:
+
+| Machine                          | Auto-detected device | Notes                                                                 |
+| -------------------------------- | -------------------- | --------------------------------------------------------------------- |
+| NVIDIA GPU + CUDA-built PyTorch  | `cuda`               | Original target. ~1 hour training on a single A10G/24 GB.             |
+| Apple Silicon Mac (M1/M2/M3/M4)  | `mps`                | Slower than CUDA; expect 3–6× longer training. Use `--batch-size 4`.  |
+| Anything else                    | `cpu`                | Works but slow; mostly useful for small smoke tests.                  |
+
+You can also force a specific backend by passing
+`--device cuda` / `--device mps` / `--device cpu` to any script.
+
+On a Mac, install PyTorch with MPS support (Python 3.10+, recommended
+PyTorch 2.0 or newer):
+
+```bash
+pip install --upgrade torch torchvision
+pip install -r requirements.txt
+brew install ffmpeg            # needed by extract_frames.py
+```
+
+Then run the same commands above — they will auto-select `mps`.
+
 ## Reproducing the blog figures
 
 ```bash

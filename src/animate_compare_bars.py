@@ -18,6 +18,7 @@ from matplotlib import gridspec
 
 from baselines import rollout_physics_4dvar, rollout_physics_4dvar_longwindow
 from data import load_frames, make_splits
+from device_utils import resolve_device
 from evaluate import predict_ml
 from rollout_eval import build_model
 
@@ -52,7 +53,7 @@ def main() -> None:
     ap.add_argument("--dpi", type=int, default=120)
     ap.add_argument("--figw", type=float, default=14.0)
     ap.add_argument("--figh", type=float, default=8.0)
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--device", default="auto")
     args = ap.parse_args()
 
     frames = load_frames(args.frames)
@@ -64,7 +65,7 @@ def main() -> None:
     if args.out is None:
         args.out = args.run_dir / f"compare_with_bars_start{args.start}_R{args.R}.mp4"
 
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     model = build_model(cfg, channels=int(frames.shape[-1])).to(device)
     model.load_state_dict(
         torch.load(args.run_dir / "best.pt", map_location=device, weights_only=True)["model"])

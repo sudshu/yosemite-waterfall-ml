@@ -17,6 +17,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from data import FramePredictionDataset, load_frames, make_splits
+from device_utils import resolve_device
 from model import ResidualFrameUNet
 from model_swin import SwinUNet
 from model_vit import ViTUNet
@@ -138,7 +139,8 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--weight-decay", type=float, default=1e-4)
     ap.add_argument("--num-workers", type=int, default=4)
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--device", default="auto",
+                    help="'auto' picks mps (Apple Silicon) > cuda > cpu; or pass 'cuda', 'cuda:0', 'mps', 'cpu'.")
     ap.add_argument("--schedule", type=str, default="0:1,15:2,30:4",
                     help="comma-separated epoch:R milestones")
     ap.add_argument("--R-max", type=int, default=4)
@@ -182,12 +184,13 @@ def main() -> None:
                                        rollout_steps=args.R_max, augment=True)
     val_ds = FramePredictionDataset(frames, splits.val, k=args.k,
                                      rollout_steps=args.R_max, augment=False)
+    device = resolve_device(args.device)
+    # pin_memory is only useful on CUDA; on MPS/CPU it triggers warnings and no speedup.
+    pin = device.type == "cuda"
     train_dl = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True,
-                          num_workers=args.num_workers, pin_memory=True, drop_last=True)
+                          num_workers=args.num_workers, pin_memory=pin, drop_last=True)
     val_dl = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False,
-                        num_workers=args.num_workers, pin_memory=True)
-
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+                        num_workers=args.num_workers, pin_memory=pin)
     channels = int(frames.shape[-1])
     if args.model == "unet":
         model = ResidualFrameUNet(k=args.k, base=args.base, predict_delta=True,

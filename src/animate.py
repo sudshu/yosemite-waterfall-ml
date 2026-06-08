@@ -17,6 +17,7 @@ import torch
 from matplotlib import animation as mpl_animation
 
 from data import load_frames, make_splits
+from device_utils import resolve_device
 from evaluate import predict_ml
 from model import ResidualFrameUNet
 
@@ -43,7 +44,7 @@ def main() -> None:
     ap.add_argument("--R", type=int, default=90, help="Number of rollout steps to animate (default 90 = 3 s).")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--fps", type=int, default=30)
-    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--device", default="auto")
     args = ap.parse_args()
 
     frames = load_frames(args.frames)                     # (T, H, W, 1) or (T, H, W, 3) uint8
@@ -56,7 +57,7 @@ def main() -> None:
     if args.out is None:
         args.out = args.run_dir / f"animation_start{args.start}_R{args.R}.mp4"
 
-    device = torch.device(args.device if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     model = ResidualFrameUNet(
         k=k, base=base, predict_delta=True,
         temporal_context=bool(cfg.get("temporal_context", False)),
